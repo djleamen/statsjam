@@ -184,7 +184,7 @@ function Team() {
                     Games Played
                   </Typography>
                   <Typography variant="h3" className="team-stat-value">
-                    {stats.own_record?.statistics?.total?.games_played || 'N/A'}
+                    {stats.own_record?.statistics?.total?.games_played ?? 'N/A'}
                   </Typography>
                 </CardContent>
               </Card>
@@ -198,7 +198,7 @@ function Team() {
                     Wins
                   </Typography>
                   <Typography variant="h3" className="team-stat-value">
-                    {stats.own_record?.goaltending?.total?.wins || 'N/A'}
+                    {stats.own_record?.goaltending?.total?.wins ?? 'N/A'}
                   </Typography>
                 </CardContent>
               </Card>
@@ -212,7 +212,7 @@ function Team() {
                     Losses
                   </Typography>
                   <Typography variant="h3" className="team-stat-value">
-                    {stats.own_record?.goaltending?.total?.losses || 'N/A'}
+                    {stats.own_record?.goaltending?.total?.losses ?? 'N/A'}
                   </Typography>
                 </CardContent>
               </Card>
@@ -226,7 +226,7 @@ function Team() {
                     OT Losses
                   </Typography>
                   <Typography variant="h3" className="team-stat-value">
-                    {stats.own_record?.goaltending?.total?.overtime_losses || 'N/A'}
+                    {stats.own_record?.goaltending?.total?.overtime_losses ?? 'N/A'}
                   </Typography>
                 </CardContent>
               </Card>
@@ -249,17 +249,17 @@ function Team() {
                   <TableRow className="team-table-row">
                     <TableCell className="team-table-cell-bold" sx={{ color: 'success.main' }}>Goals For</TableCell>
                     <TableCell className="team-table-cell-value">
-                      {stats.own_record?.statistics?.total?.goals || 'N/A'}
+                      {stats.own_record?.statistics?.total?.goals ?? 'N/A'}
                     </TableCell>
                     <TableCell className="team-table-cell-bold" sx={{ color: 'error.main' }}>Goals Against</TableCell>
                     <TableCell className="team-table-cell-value">
-                      {stats.own_record?.goaltending?.total?.goals_against || 'N/A'}
+                      {stats.own_record?.goaltending?.total?.goals_against ?? 'N/A'}
                     </TableCell>
                   </TableRow>
                   <TableRow className="team-table-row">
                     <TableCell className="team-table-cell-bold">Shots For</TableCell>
                     <TableCell className="team-table-cell-value">
-                      {stats.own_record?.statistics?.total?.shots || 'N/A'}
+                      {stats.own_record?.statistics?.total?.shots ?? 'N/A'}
                     </TableCell>
                     <TableCell className="team-table-cell-bold">Save %</TableCell>
                     <TableCell className="team-table-cell-value">
@@ -283,7 +283,7 @@ function Team() {
                     </TableCell>
                     <TableCell className="team-table-cell-bold">Penalty Minutes</TableCell>
                     <TableCell className="team-table-cell-value">
-                      {stats.own_record?.statistics?.total?.penalty_minutes || 'N/A'}
+                      {stats.own_record?.statistics?.total?.penalty_minutes ?? 'N/A'}
                     </TableCell>
                   </TableRow>
                 </TableBody>
