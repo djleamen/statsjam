@@ -8,10 +8,10 @@ StatsJam is a modern React-based web application that provides NHL statistics an
 
 - **Frontend Framework**: React 19 with React Router DOM v7
 - **UI Library**: Material-UI (MUI) v7 with Emotion for styling
-- **Build Tool**: Vite 6.x
+- **Build Tool**: Vite 8.x
 - **HTTP Client**: Axios for API requests
 - **JavaScript**: ES6+ modules, JSX syntax
-- **Node.js**: Requires v18.0.0 or higher
+- **Node.js**: Requires 20.19+ or 22.12+ (Vite 8); CI tests 20.x and 22.x
 
 ## Project Structure
 
@@ -80,9 +80,9 @@ StatsJam is a modern React-based web application that provides NHL statistics an
 - Uses Axios with interceptors for error handling
 - Environment variables:
   - `VITE_SPORT_RADAR_API_KEY` - SportRadar API key (required)
-  - `VITE_NHL_SEASON` - NHL season year (defaults to "2024")
+  - `VITE_NHL_SEASON` - optional season override, by start year (defaults to the current season, derived from the date)
 - Development proxy configured in `vite.config.js` to bypass CORS
-- API base URL switches between proxy (dev) and direct API (prod)
+- API base URL switches between proxy (dev) and direct API (prod). The direct path is blocked by CORS and would expose the key, so production needs a server-side proxy (see README "Deployment note")
 - Handle common errors: 429 (rate limit), 403 (forbidden), 404 (not found), 500 (server error)
 
 ### Routing
@@ -102,13 +102,13 @@ StatsJam is a modern React-based web application that provides NHL statistics an
 Required `.env` file in project root:
 ```
 VITE_SPORT_RADAR_API_KEY=your_api_key_here
-VITE_NHL_SEASON=2024
+# VITE_NHL_SEASON=2026   # optional override
 ```
 
 ## Important Notes
 
 1. **API Limitations**: Uses SportRadar trial API with rate limits and seasonal restrictions
-2. **Image Sources**: Team logos and player photos from ESPN media library
+2. **Image Sources**: Team logos from ESPN's CDN; player headshots from `assets.nhle.com`, keyed by SportRadar's `reference` (NHL player id)
 3. **No Test Framework**: Currently no unit tests configured (test script returns success)
 4. **Build Output**: Production builds go to `dist/` directory (git-ignored)
 5. **Node Modules**: Always git-ignored, commit only package.json and package-lock.json

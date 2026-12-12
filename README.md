@@ -34,11 +34,12 @@ StatsJam leverages modern web technologies to deliver a fast, reliable experienc
 - **Vite** - Next generation frontend tooling
 - **JavaScript** - ES6+ syntax for clean, maintainable code
 - **SportRadar NHL API** - Access to comprehensive NHL statistics
-- **ESPN Media** - Source for team logos and player images
+- **ESPN CDN** - Team logos
+- **NHL asset CDN** (`assets.nhle.com`) - Player headshots
 
 ## 📊 Data Sources
 
-All NHL statistics are provided by the [SportRadar NHL API](https://developer.sportradar.com/docs/read/hockey/NHL_v7), ensuring accurate and up-to-date information. Team logos and player photos are sourced from ESPN's comprehensive media library.
+All NHL statistics are provided by the [SportRadar NHL API](https://developer.sportradar.com/docs/read/hockey/NHL_v7), ensuring accurate and up-to-date information. Team logos come from ESPN's CDN and player headshots from the NHL's asset CDN.
 
 > **Note**: This application uses the SportRadar trial API, which may have rate limits and seasonal data restrictions. Some statistics may not be available during off-season periods.
 
@@ -46,14 +47,14 @@ All NHL statistics are provided by the [SportRadar NHL API](https://developer.sp
 
 ### Prerequisites
 
-- Node.js 18.0.0 or higher
+- Node.js 20.19+ or 22.12+ (required by Vite 8)
 - npm or yarn
 
 ### Installation
 
 1. Clone the repository
 ```bash
-git clone https://github.com/yourusername/statsjam.git
+git clone https://github.com/djleamen/statsjam.git
 cd statsjam
 ```
 
@@ -67,7 +68,9 @@ yarn install
 3. Create `.env` file with your SportRadar API key
 ```
 VITE_SPORT_RADAR_API_KEY=your_api_key_here
-VITE_NHL_SEASON=2024
+# Optional: pin a season by its start year (2026 = the 2026-27 season).
+# Leave unset to follow the current season.
+# VITE_NHL_SEASON=2026
 ```
 
 4. Start the development server
@@ -78,6 +81,15 @@ yarn dev
 ```
 
 5. Open your browser and navigate to `http://localhost:5173`
+
+### Deployment note
+
+`npm run dev` sends API calls through the Vite dev-server proxy (`vite.config.js`), which is what gets around SportRadar's lack of CORS support. A production build (`npm run build`) has no proxy and calls `api.sportradar.com` straight from the browser, so:
+
+- the browser blocks those requests (no CORS), and
+- `VITE_SPORT_RADAR_API_KEY` is compiled into the public JavaScript bundle. Every `VITE_` variable is readable by anyone who loads the site.
+
+To deploy, put a small server-side proxy (for example a serverless function) in front of SportRadar that adds the key, point the production `baseURL` in `src/api/nhl.js` at it, and stop passing the key to the client.
 
 ## 📱 Usage
 
