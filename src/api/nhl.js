@@ -2,8 +2,20 @@ import axios from 'axios';
 
 // Configure Sportradar API client
 const API_KEY = import.meta.env.VITE_SPORT_RADAR_API_KEY;
-// Use current season by default (2024-2025 season is represented as "2024")
-const SEASON = import.meta.env.VITE_NHL_SEASON || '2024';
+// NHL seasons are named after the year they start: 2026-27 is "2026". The
+// regular season opens in October, so before September the most recent season
+// is the one that started last year.
+export const currentSeasonYear = (date = new Date()) =>
+  date.getMonth() >= 8 ? date.getFullYear() : date.getFullYear() - 1;
+
+export const SEASON = import.meta.env.VITE_NHL_SEASON || String(currentSeasonYear());
+
+// The configured season and the two before it, newest first. Used as a
+// fallback chain when the newest season has no data yet (e.g. no playoffs).
+export const recentSeasons = () => {
+  const year = Number(SEASON);
+  return [year, year - 1, year - 2].map(String);
+};
 
 // Use proxy in development, direct API in production
 const baseURL = import.meta.env.DEV 
@@ -53,6 +65,30 @@ api.interceptors.response.use(
 );
 
 
+// The trial API allows roughly one request per second, and the Team and
+// Player pages read the same profile document several times (profile, roster,
+// per-season stats). Share one request per URL for a few minutes instead of
+// re-fetching it back to back and tripping the rate limit.
+const PROFILE_TTL_MS = 5 * 60 * 1000;
+const profileCache = new Map(); // url -> { request: Promise<data>, at: number }
+
+export const getCachedProfile = (url) => {
+  const cached = profileCache.get(url);
+  if (cached && Date.now() - cached.at < PROFILE_TTL_MS) return cached.request;
+
+  const request = api.get(url).then((res) => res.data);
+  // Don't keep a failed request around; the next caller should retry.
+  request.catch(() => {
+    if (profileCache.get(url)?.request === request) profileCache.delete(url);
+  });
+  profileCache.set(url, { request, at: Date.now() });
+  return request;
+};
+
+export const clearProfileCache = () => profileCache.clear();
+
+const teamProfileUrl = (teamId) => `/teams/${encodeURIComponent(teamId)}/profile.json`;
+const playerProfileUrl = (playerId) => `/players/${encodeURIComponent(playerId)}/profile.json`;
 
 // Mock data for development when API is unavailable
 const mockTeams = [
@@ -223,9 +259,8 @@ export const getTeams = async () => {
 
 // Fetch team roster
 export const getTeamRoster = (teamId) =>
-  api.get(`/teams/${encodeURIComponent(teamId)}/profile.json`).then((res) => {
-    console.log('Team roster data structure:', res.data);
-    const players = res.data.players || [];
+  getCachedProfile(teamProfileUrl(teamId)).then((data) => {
+    const players = data.players || [];
     console.log('Number of players in roster:', players.length);
     if (players.length > 0) {
       console.log('Sample player data:', players[0]);
@@ -234,18 +269,14 @@ export const getTeamRoster = (teamId) =>
   });
 
 // Fetch player profile
-export const getPlayer = (playerId) =>
-  api.get(`/players/${encodeURIComponent(playerId)}/profile.json`).then((res) => res.data);
+export const getPlayer = (playerId) => getCachedProfile(playerProfileUrl(playerId));
 
 // Fetch player season statistics
 export const getPlayerStats = async (playerId, seasonType = 'REG') => {
   console.log(`Fetching player stats for: ${playerId}, season type: ${seasonType}`);
 
   try {
-    const response = await api.get(`/players/${encodeURIComponent(playerId)}/profile.json`);
-    console.log('Player profile fetched successfully');
-
-    const playerData = response.data;
+    const playerData = await getCachedProfile(playerProfileUrl(playerId));
 
     console.log('Player basic info:', {
       id: playerData.id,
@@ -296,64 +327,27 @@ export const getPlayerStats = async (playerId, seasonType = 'REG') => {
   }
 };
 
-// Fetch team season statistics
+// Fetch team season statistics. The Team page reads `own_record` from the
+// seasonal statistics document, so only that endpoint is useful. Fall back one
+// season when the current one has no data yet (e.g. before opening night).
 export const getTeamStats = async (teamId) => {
-  console.log('Fetching team stats for:', teamId);
-  
-  // Encode the id once so a crafted value can't alter the request path
   const safeTeamId = encodeURIComponent(teamId);
 
-  // Try different endpoints that might have statistics
-  const endpoints = [
-    // Season-specific endpoints
-    `/seasons/2024/REG/teams/${safeTeamId}/statistics.json`,
-    `/seasons/2025/REG/teams/${safeTeamId}/statistics.json`,
-    `/seasons/2023/REG/teams/${safeTeamId}/statistics.json`,
-    `/seasons/2024/PST/teams/${safeTeamId}/statistics.json`,
-
-    // Team-specific endpoints
-    `/teams/${safeTeamId}/statistics.json`,
-    `/teams/${safeTeamId}/profile.json`,
-    
-    // League-wide endpoints that might include team stats
-    `/seasons/2024/REG/standings.json`,
-    `/league/standings.json`,
-  ];
-  
-  for (const endpoint of endpoints) {
+  for (const season of recentSeasons().slice(0, 2)) {
     try {
-      console.log(`Trying endpoint: ${endpoint}`);
-      const response = await api.get(endpoint);
-      console.log('SUCCESS! Response from %s:', endpoint, response.data);
-      
-      // If it's standings data, extract the team's stats
-      if (endpoint.includes('standings')) {
-        const standings = response.data.standings || response.data;
-        if (Array.isArray(standings)) {
-          const teamStats = standings.find(team => team.id === teamId || team.team?.id === teamId);
-          if (teamStats) {
-            console.log('Found team in standings:', teamStats);
-            return teamStats;
-          }
-        }
-      }
-      
+      const response = await api.get(`/seasons/${season}/REG/teams/${safeTeamId}/statistics.json`);
       return response.data;
     } catch (error) {
-      console.log('Failed %s: %s %s', endpoint, error.response?.status, error.message);
+      console.log('No %s REG statistics for team: %s %s', season, error.response?.status, error.message);
     }
   }
-  
-  console.warn('No team statistics found from any endpoint');
+
+  console.warn('No team statistics found');
   return null;
 };
 
 // Fetch team profile and stats
-export const getTeam = (teamId) =>
-  api.get(`/teams/${encodeURIComponent(teamId)}/profile.json`).then((res) => {
-    console.log('Team profile data:', res.data);
-    return res.data;
-  });
+export const getTeam = (teamId) => getCachedProfile(teamProfileUrl(teamId));
 
 // Fetch playoff series schedule
 export const getPlayoffSchedule = (season = SEASON) => {

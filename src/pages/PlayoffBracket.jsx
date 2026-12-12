@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import PropTypes from 'prop-types';
-import { getPlayoffSchedule, getPlayoffStandings } from '../api/nhl';
+import { getPlayoffSchedule, recentSeasons } from '../api/nhl';
 import {
   Container,
   Typography,
@@ -672,33 +672,31 @@ function RoundSection({ round, series }) {
 
 function PlayoffBracket() {
   const [schedule, setSchedule] = useState(null);
+  const [season, setSeason] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   useEffect(() => {
     async function fetchPlayoffData() {
       try {
-        const seasonsToTry = ['2024', '2025', '2023'];
+        // Newest season first: until this season's playoffs start, the most
+        // recent bracket is last season's.
         let scheduleData = null;
-        for (const season of seasonsToTry) {
+        let scheduleSeason = null;
+        for (const candidate of recentSeasons()) {
           try {
-            const scheduleResponse = await getPlayoffSchedule(season);
+            const scheduleResponse = await getPlayoffSchedule(candidate);
             if (scheduleResponse?.series && scheduleResponse.series.length > 0) {
               scheduleData = scheduleResponse;
+              scheduleSeason = candidate;
               break;
             }
           } catch (err) {
-            console.warn(`Failed to fetch playoff schedule for season ${season}:`, err.message);
-          }
-        }
-        if (scheduleData) {
-          try {
-            await getPlayoffStandings();
-          } catch (err) {
-            console.warn('Failed to fetch playoff standings:', err.message);
+            console.warn(`Failed to fetch playoff schedule for season ${candidate}:`, err.message);
           }
         }
         setSchedule(scheduleData);
+        setSeason(scheduleSeason);
         setLoading(false);
       } catch (err) {
         setError(err);
@@ -788,7 +786,9 @@ function PlayoffBracket() {
           🏆 NHL Playoff Bracket
         </Typography>
         <Typography variant="h5" color="text.secondary" gutterBottom>
-          2024-25 Stanley Cup Playoffs
+          {season
+            ? `${season}-${String(Number(season) + 1).slice(-2)} Stanley Cup Playoffs`
+            : 'Stanley Cup Playoffs'}
         </Typography>
       </Box>
       {Object.keys(groupedSeries).length > 0 ? (
