@@ -1,26 +1,25 @@
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { apiKeyFromEnv, createSportradarHandler } from './server/sportradar-proxy.js'
 
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    proxy: {
-      '/api/sportradar': {
-        target: 'https://api.sportradar.com',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api\/sportradar/, ''),
-        configure: (proxy) => {
-          proxy.on('error', (err) => {
-            console.log('proxy error', err);
-          });
-          proxy.on('proxyReq', (proxyReq, req) => {
-            console.log('Sending Request to the Target:', req.method, req.url.split('?')[0]);
-          });
-          proxy.on('proxyRes', (proxyRes, req) => {
-            console.log('Received Response from the Target:', proxyRes.statusCode, req.url.split('?')[0]);
-          });
-        },
-      }
-    }
+// In development the same proxy the production server uses (server/index.js)
+// runs as Vite middleware, so the API key stays on the server in both modes.
+const sportradarProxy = (apiKey) => ({
+  name: 'sportradar-proxy',
+  configureServer(server) {
+    const handler = createSportradarHandler({ apiKey })
+    server.middlewares.use('/api/sportradar', (req, res) => {
+      console.log('Sportradar:', req.method, req.url.split('?')[0])
+      handler(req, res)
+    })
+  },
+})
+
+export default defineConfig(({ mode }) => {
+  // Prefix '' loads every variable from .env, not only VITE_ ones; this runs in
+  // Node and none of it is exposed to the client.
+  const apiKey = apiKeyFromEnv({ ...loadEnv(mode, process.cwd(), ''), ...process.env })
+  return {
+    plugins: [react(), sportradarProxy(apiKey)],
   }
 })

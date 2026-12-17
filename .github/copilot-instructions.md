@@ -79,10 +79,10 @@ StatsJam is a modern React-based web application that provides NHL statistics an
 - API client configured in `src/api/nhl.js`
 - Uses Axios with interceptors for error handling
 - Environment variables:
-  - `VITE_SPORT_RADAR_API_KEY` - SportRadar API key (required)
+  - `SPORT_RADAR_API_KEY` - SportRadar API key (required). Server-side only: never give it a `VITE_` prefix or read it from client code
   - `VITE_NHL_SEASON` - optional season override, by start year (defaults to the current season, derived from the date)
-- Development proxy configured in `vite.config.js` to bypass CORS
-- API base URL switches between proxy (dev) and direct API (prod). The direct path is blocked by CORS and would expose the key, so production needs a server-side proxy (see README "Deployment note")
+- The client always calls `/api/sportradar/...`. `server/sportradar-proxy.js` allowlists the endpoints the app uses and adds the key; it runs as Vite middleware in dev (`vite.config.js`) and in `server/index.js` in production (`npm start`)
+- A new Sportradar endpoint must also be added to `ALLOWED_PATHS` in `server/sportradar-proxy.js`
 - Handle common errors: 429 (rate limit), 403 (forbidden), 404 (not found), 500 (server error)
 
 ### Routing
@@ -101,7 +101,7 @@ StatsJam is a modern React-based web application that provides NHL statistics an
 
 Required `.env` file in project root:
 ```
-VITE_SPORT_RADAR_API_KEY=your_api_key_here
+SPORT_RADAR_API_KEY=your_api_key_here
 # VITE_NHL_SEASON=2026   # optional override
 ```
 
