@@ -67,7 +67,7 @@ yarn install
 
 3. Create `.env` file with your SportRadar API key
 ```
-VITE_SPORT_RADAR_API_KEY=your_api_key_here
+SPORT_RADAR_API_KEY=your_api_key_here
 # Optional: pin a season by its start year (2026 = the 2026-27 season).
 # Leave unset to follow the current season.
 # VITE_NHL_SEASON=2026
@@ -82,14 +82,19 @@ yarn dev
 
 5. Open your browser and navigate to `http://localhost:5173`
 
-### Deployment note
+### Deployment
 
-`npm run dev` sends API calls through the Vite dev-server proxy (`vite.config.js`), which is what gets around SportRadar's lack of CORS support. A production build (`npm run build`) has no proxy and calls `api.sportradar.com` straight from the browser, so:
+The browser never talks to SportRadar directly. It calls `/api/sportradar/...` on the app's own origin, and a small proxy (`server/sportradar-proxy.js`) adds the API key on the server and forwards only the endpoints the app uses. That keeps the key out of the JavaScript bundle and gets around SportRadar's lack of CORS support.
 
-- the browser blocks those requests (no CORS), and
-- `VITE_SPORT_RADAR_API_KEY` is compiled into the public JavaScript bundle. Every `VITE_` variable is readable by anyone who loads the site.
+- `npm run dev` runs the proxy as Vite middleware, reading `SPORT_RADAR_API_KEY` from `.env`.
+- In production, build and start the bundled Node server (Node 20.19+, no extra dependencies), which serves `dist/` and the proxy:
 
-To deploy, put a small server-side proxy (for example a serverless function) in front of SportRadar that adds the key, point the production `baseURL` in `src/api/nhl.js` at it, and stop passing the key to the client.
+```bash
+npm run build
+SPORT_RADAR_API_KEY=your_api_key_here PORT=3000 npm start
+```
+
+Keep the key in a variable without the `VITE_` prefix: Vite compiles every `VITE_` variable the client reads into the public bundle. An existing `VITE_SPORT_RADAR_API_KEY` in `.env` is still picked up by the proxy, but renaming it is recommended. If a key was ever shipped in a deployed bundle, rotate it in the SportRadar console.
 
 ## 📱 Usage
 

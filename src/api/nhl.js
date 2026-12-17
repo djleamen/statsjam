@@ -1,7 +1,5 @@
 import axios from 'axios';
 
-// Configure Sportradar API client
-const API_KEY = import.meta.env.VITE_SPORT_RADAR_API_KEY;
 // NHL seasons are named after the year they start: 2026-27 is "2026". The
 // regular season opens in October, so before September the most recent season
 // is the one that started last year.
@@ -17,18 +15,14 @@ export const recentSeasons = () => {
   return [year, year - 1, year - 2].map(String);
 };
 
-// Use proxy in development, direct API in production
-const baseURL = import.meta.env.DEV 
-  ? '/api/sportradar/nhl/trial/v7/en'
-  : 'https://api.sportradar.com/nhl/trial/v7/en';
-
+// Sportradar client. Requests go to our own /api/sportradar proxy (Vite
+// middleware in development, server/index.js in production), which adds the
+// API key server-side; the key is never part of the browser bundle.
 const api = axios.create({
-  baseURL: baseURL,
-  params: { api_key: API_KEY },
+  baseURL: '/api/sportradar/nhl/trial/v7/en',
   timeout: 10000,
   headers: {
-    'Accept': 'application/json',
-    'User-Agent': 'StatsJam/1.0'
+    'Accept': 'application/json'
   }
 });
 
@@ -235,9 +229,8 @@ export const getTeams = async () => {
     return mappedTeams;
     
   } catch (error) {
-    // Log only safe fields. error.config/request/response carry the request
-    // params (including api_key), so dumping them would leak the key to the
-    // browser console.
+    // Log only the useful fields; error.config/request/response are large and
+    // noisy.
     console.error('❌ API Error Details:', {
       message: error.message,
       status: error.response?.status,
@@ -245,9 +238,12 @@ export const getTeams = async () => {
     });
     
     // Check if it's a network error and we're in development
+    // The proxy answers 502/503/504 when Sportradar is unreachable or no key
+    // is configured.
     if ((error.code === 'ENOTFOUND' || error.code === 'ECONNREFUSED' || 
          error.code === 'ETIMEDOUT' || error.message.includes('network') || 
-         error.message.includes('TLS')) && import.meta.env.DEV) {
+         error.message.includes('TLS') ||
+         [502, 503, 504].includes(error.response?.status)) && import.meta.env.DEV) {
       console.warn('🚨 API unavailable, using mock data for development');
       console.log('🎭 Mock teams loaded:', mockTeams.length);
       return mockTeams;

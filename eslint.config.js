@@ -30,4 +30,11 @@ export default [
       ],
     },
   },
+  {
+    // Node-side code: the API proxy, its server, and the Vite config.
+    files: ['server/**/*.js', 'vite.config.js'],
+    languageOptions: {
+      globals: globals.node,
+    },
+  },
 ]
