@@ -8,8 +8,8 @@
 
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
-import { extname, join, normalize, resolve, sep } from 'node:path';
+import { readdir, stat } from 'node:fs/promises';
+import { extname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { apiKeyFromEnv, createSportradarHandler } from './sportradar-proxy.js';
 
@@ -43,7 +43,33 @@ const sendFile = async (res, filePath, method) => {
   else createReadStream(filePath).pipe(res);
 };
 
-const isFile = (filePath) => stat(filePath).then((s) => s.isFile(), () => false);
+// Every file under dist/, keyed by its URL path ("/assets/index-abc.js").
+// Files are only ever served from this list, never from a path built out of
+// the request, so no request can reach a file outside dist/.
+const readDistFiles = async () => {
+  let entries;
+  try {
+    entries = await readdir(DIST, { recursive: true, withFileTypes: true });
+  } catch {
+    return new Map(); // not built yet
+  }
+  return new Map(
+    entries
+      .filter((entry) => entry.isFile())
+      .map((entry) => {
+        const filePath = join(entry.parentPath, entry.name);
+        return [`/${relative(DIST, filePath).split(sep).join('/')}`, filePath];
+      }),
+  );
+};
+
+// The listing is kept between requests and read again whenever a path isn't
+// in it, so files from a rebuild are found without restarting the server.
+let distFiles = new Map();
+const findDistFile = async (urlPath) => {
+  if (!distFiles.has(urlPath)) distFiles = await readDistFiles();
+  return distFiles.get(urlPath);
+};
 
 export const createAppServer = ({ apiKey = apiKeyFromEnv(), ...proxyOptions } = {}) => {
   const proxy = createSportradarHandler({ apiKey, ...proxyOptions });
@@ -72,10 +98,7 @@ export const createAppServer = ({ apiKey = apiKeyFromEnv(), ...proxyOptions } = 
         res.writeHead(400, { 'Content-Type': 'text/plain' }).end('Bad request');
         return;
       }
-      const candidate = normalize(join(DIST, decoded));
-      const target = candidate.startsWith(DIST + sep) && await isFile(candidate)
-        ? candidate
-        : join(DIST, 'index.html');
+      const target = (await findDistFile(decoded)) ?? join(DIST, 'index.html');
       await sendFile(res, target, req.method);
     } catch (error) {
       if (!res.headersSent) {
