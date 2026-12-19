@@ -73,7 +73,7 @@ function Player() {
       }
     };
 
-    fetchPlayerData();
+    void fetchPlayerData(); // handles its own errors
   }, [playerId])
 
   if (loading)

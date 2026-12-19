@@ -321,7 +321,7 @@ function BracketLayout({ groupedSeries }) {
             }}>
               First Round
             </Typography>
-            {(westernFirstRound.length > 0 ? westernFirstRound : Array(4).fill(null)).slice(0, 4).map((series, idx) => {
+            {(westernFirstRound.length > 0 ? westernFirstRound : new Array(4).fill(null)).slice(0, 4).map((series, idx) => {
               const key = series?.id || series?.seriesId || series?.title || `westernFirstRound-${idx}`;
               return <CompactSeriesCard key={key} series={series} />;
             })}
@@ -339,7 +339,7 @@ function BracketLayout({ groupedSeries }) {
             }}>
               Divisional
             </Typography>
-            {(westernSecondRound.length > 0 ? westernSecondRound : Array(2).fill(null)).slice(0, 2).map((series, idx) => {
+            {(westernSecondRound.length > 0 ? westernSecondRound : new Array(2).fill(null)).slice(0, 2).map((series, idx) => {
               const key = series?.id || series?.seriesId || series?.title || `westernSecondRound-${idx}`;
               return <CompactSeriesCard key={key} series={series} />;
             })}
@@ -418,7 +418,7 @@ function BracketLayout({ groupedSeries }) {
             }}>
               Divisional
             </Typography>
-            {(easternSecondRound.length > 0 ? easternSecondRound : Array(2).fill(null)).slice(0, 2).map((series, idx) => {
+            {(easternSecondRound.length > 0 ? easternSecondRound : new Array(2).fill(null)).slice(0, 2).map((series, idx) => {
               const key = series?.id || series?.seriesId || series?.title || `easternSecondRound-${idx}`;
               return <CompactSeriesCard key={key} series={series} />;
             })}
@@ -436,7 +436,7 @@ function BracketLayout({ groupedSeries }) {
             }}>
               First Round
             </Typography>
-            {(easternFirstRound.length > 0 ? easternFirstRound : Array(4).fill(null)).slice(0, 4).map((series, idx) => {
+            {(easternFirstRound.length > 0 ? easternFirstRound : new Array(4).fill(null)).slice(0, 4).map((series, idx) => {
               const key = series?.id || series?.seriesId || series?.title || `easternFirstRound-${idx}`;
               return <CompactSeriesCard key={key} series={series} />;
             })}
@@ -703,7 +703,7 @@ function PlayoffBracket() {
         setLoading(false);
       }
     }
-    fetchPlayoffData();
+    void fetchPlayoffData(); // handles its own errors
   }, []);
 
   if (loading) {

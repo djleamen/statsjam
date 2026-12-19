@@ -8,9 +8,9 @@ const sportradarProxy = (apiKey) => ({
   name: 'sportradar-proxy',
   configureServer(server) {
     const handler = createSportradarHandler({ apiKey })
-    server.middlewares.use('/api/sportradar', (req, res) => {
+    server.middlewares.use('/api/sportradar', (req, res, next) => {
       console.log('Sportradar:', req.method, req.url.split('?')[0])
-      handler(req, res)
+      handler(req, res).catch(next)
     })
   },
 })

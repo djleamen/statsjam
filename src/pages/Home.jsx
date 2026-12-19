@@ -192,7 +192,7 @@ function Home() {
       }
     };
 
-    fetchTeams();
+    void fetchTeams(); // handles its own errors
   }, [])
 
   if (loading) {

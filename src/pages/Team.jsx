@@ -67,7 +67,7 @@ function Team() {
       }
     };
 
-    fetchTeamData();
+    void fetchTeamData(); // handles its own errors
   }, [teamId])
 
   if (loading)
