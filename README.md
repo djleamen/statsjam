@@ -11,6 +11,10 @@ StatsJam is a modern, responsive web application designed to provide fellow NHL 
 
 ![StatsJam Logo](/public/logo-wide.png)
 
+![The NHL Teams page](docs/teams.png)
+
+*Team logos load from ESPN's CDN. When they can't load, as here, the app shows initials.*
+
 ## 🏒 Features
 
 - **Complete NHL team directory** with official logos and team statistics
